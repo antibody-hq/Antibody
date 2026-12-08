@@ -22,6 +22,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p evals",
     "test": "npm run test --workspaces --if-present && vitest run --root evals",
+    "verify": "npm test && npm run typecheck",
     "droid:check": "node --env-file-if-exists=.env.local scripts/droid-check.mjs"
   }
 }
