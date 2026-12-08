@@ -335,14 +335,25 @@ function pack(files: SourceFile[]): string {
   return chunks.join("\n");
 }
 
+/** Central LLM map: one entry per task. Only one task today, and it needs the strong model (a miss is a missed vulnerability). */
+export const LLM_TASKS = {
+  code_audit: { model: "grok-4.7", maxOutputTokens: 4000 },
+} as const;
+
+/** Logs token usage, including cached prompt tokens (xAI/OpenAI report them in prompt_tokens_details). */
+function logUsage(task: string, usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } }) {
+  if (!usage) return;
+  console.info(`[llm] ${task} in=${usage.prompt_tokens ?? 0} cached=${usage.prompt_tokens_details?.cached_tokens ?? 0} out=${usage.completion_tokens ?? 0}`);
+}
+
 async function askGrok(prompt: string, fetchImpl: typeof fetch): Promise<unknown> {
   const res = await fetchImpl("https://api.x.ai/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${process.env.XAI_API_KEY}` },
     body: JSON.stringify({
-      model: process.env.XAI_MODEL?.trim() || "grok-4.7",
+      model: process.env.XAI_MODEL?.trim() || LLM_TASKS.code_audit.model,
       temperature: 0,
-      max_completion_tokens: 4000,
+      max_completion_tokens: LLM_TASKS.code_audit.maxOutputTokens,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: SYSTEM },
@@ -352,7 +363,8 @@ async function askGrok(prompt: string, fetchImpl: typeof fetch): Promise<unknown
     signal: AbortSignal.timeout(GROK_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Grok review failed (${res.status})`);
-  const json = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
+  const json = (await res.json()) as { choices?: { message?: { content?: unknown } }[]; usage?: Parameters<typeof logUsage>[1] };
+  logUsage("code_audit", json.usage);
   const content = json.choices?.[0]?.message?.content;
   if (typeof content === "object" && content) return content;
   if (typeof content !== "string" || !content.trim()) throw new Error("Grok review returned an empty response");
