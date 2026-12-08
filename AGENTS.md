@@ -22,7 +22,7 @@ deploy: none from agents. Vercel deploys from git branches; never deploy.
 
 - Safety: scans that actively probe, and attack scripts, may only target hosts in `ANTIBODY_VERIFIED_DOMAINS`. Never target anything else.
 - Fail safe: if Chalk is slow or unreachable, the shield's local engine decides with the same rules. The shield must never error or take the app down.
-- Git: don't commit or push unless a human asks. No Claude co-author or "Generated with Claude Code" lines in commits or PRs unless the human's task says otherwise.
+- **Git:** don't commit or push unless a human asks. Cursor's `Co-authored-by` line is fine (we use Cursor for our track). No Claude co-author or "Generated with Claude Code" lines in commits or PRs.
 - Keep it small: no new dependency when a few lines will do.
 - Before editing a file over 800 lines, split out the part you are changing into its own module (behaviour unchanged, verify passes), then make the change.
 - Record standing decisions in docs/DECISIONS.md when they are made.
